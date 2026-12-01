@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" width="200" height="240">
+  <!-- Royal Blue Square Background -->
+  <rect x="0" y="0" width="200" height="240" fill="#0070C0"/>
+  
+  <!-- Left Hieroglyph: nTr (Flagpole with pennant, Gardiner R8) -->
+  <g stroke="#0A0A0A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- Vertical pole -->
+    <line x1="72" y1="32" x2="72" y2="205"/>
+    <!-- Flag pennant extending left -->
+    <polygon points="72,32 24,42 28,62 72,62" fill="none"/>
+  </g>
+  
+  <!-- Right Hieroglyph: nfr (Heart and windpipe, Gardiner F35) -->
+  <g stroke="#0A0A0A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- Vertical windpipe stem -->
+    <line x1="142" y1="32" x2="142" y2="145"/>
+    <!-- Double horizontal crossbars -->
+    <line x1="124" y1="48" x2="160" y2="48"/>
+    <line x1="127" y1="62" x2="157" y2="62"/>
+    <!-- Heart/lute lower chamber -->
+    <path d="M 142,145 C 122,145 116,168 122,188 C 127,202 136,210 142,213 C 148,210 157,202 162,188 C 168,168 162,145 142,145 Z"/>
+    <!-- Inner anatomical markings -->
+    <path d="M 131,166 Q 142,158 153,166"/>
+    <path d="M 129,182 Q 142,174 155,182"/>
+    <line x1="142" y1="184" x2="142" y2="207"/>
+  </g>
+</svg>
