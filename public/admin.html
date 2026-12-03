@@ -844,126 +844,150 @@
         processedArtworks.push({ ...art, base64Img: b64, displayPrice, artistLabel, dimsLabel });
       }
 
-      let pagesHtmlArray = [];
-
-      if (type === 'catalog') {
-        pagesHtmlArray = processedArtworks.map((art, index) => {
-          const imgH = art.base64Img ? `<img src="${art.base64Img}" class="artwork-img" />` : '<div class="no-img">Image Not Available</div>';
-          return `
-            <div class="catalog-page">
-              <div class="header">
-                <div class="artist">${galleryName}</div>
-                <div class="collection-badge">${art.phase_collection || 'Collection'}</div>
-              </div>
-              <div class="image-container">${imgH}</div>
-              <div class="details">
-                <h1 class="title">${art.title || 'Untitled'}</h1>
-                <div class="meta-row"><strong>Artist:</strong> ${art.artistLabel}</div>
-                <div class="meta-row"><strong>Artwork ID:</strong> ${art.artwork_id}</div>
-                <div class="meta-row"><strong>Year:</strong> ${art.year || 'N/A'}</div>
-                <div class="meta-row"><strong>Medium:</strong> ${art.medium || 'N/A'}</div>
-                <div class="meta-row"><strong>Dimensions:</strong> ${art.dimsLabel}</div>
-                <div class="meta-row"><strong>Status:</strong> ${art.status}</div>
-                ${!hidePrices && art.displayPrice ? `<div class="price">${art.displayPrice}</div>` : ''}
-              </div>
-              <div class="footer">Page ${index + 1} of ${processedArtworks.length} | Contact: ${contactEmail} ${contactPhone}</div>
-            </div>
-          `;
-        });
-      } else {
-        const chunkSize = 6;
-        const pageGroups = [];
-        for (let i = 0; i < processedArtworks.length; i += chunkSize) {
-          pageGroups.push(processedArtworks.slice(i, i + chunkSize));
-        }
-
-        pagesHtmlArray = pageGroups.map((pageArtworks, pageIdx) => {
-          let gridCards = pageArtworks.map(art => {
-            const imgH = art.base64Img ? `<img src="${art.base64Img}" class="grid-img" />` : '<div class="no-img">No Image</div>';
-            return `
-              <div class="grid-card">
-                <div class="img-box">${imgH}</div>
-                <div class="card-title">${art.title || 'Untitled'}</div>
-                <div class="card-artist">${art.artistLabel}</div>
-                <div class="card-badge">${art.phase_collection || 'Collection'}</div>
-                <div class="card-meta">${art.medium || 'N/A'}</div>
-                <div class="card-meta">${art.dimsLabel}</div>
-                ${!hidePrices && art.displayPrice ? `<div class="card-price">${art.displayPrice}</div>` : ''}
-              </div>
-            `;
-          }).join('');
-
-          return `
-            <div class="grid-page">
-              <div class="header">
-                <div class="artist">${galleryName} — Collection Overview</div>
-              </div>
-              <div class="grid-container">${gridCards}</div>
-              <div class="footer">Page ${pageIdx + 1} of ${pageGroups.length} | Contact: ${contactEmail} ${contactPhone}</div>
-            </div>
-          `;
-        });
-      }
-
-      const container = document.createElement('div');
-      container.innerHTML = pagesHtmlArray.map((pageHtml, idx) => `
-        <div class="pdf-sheet" style="${idx < pagesHtmlArray.length - 1 ? 'page-break-after: always; break-after: page;' : ''}">
-          ${pageHtml}
-        </div>
-      `).join('');
-
-      const styleTag = document.createElement('style');
-      styleTag.innerHTML = `
-        .pdf-sheet {
-          width: 210mm;
-          min-height: 280mm;
-          box-sizing: border-box;
-          padding: 12mm 15mm;
-          background: #ffffff;
-          color: #1a1a1a;
-          font-family: 'Georgia', serif;
-          display: flex;
-          flex-direction: column;
-        }
-        .catalog-page, .grid-page {
-          display: flex;
-          flex-direction: column;
-          flex: 1;
-        }
-        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid ${aColor}; padding-bottom: 6px; margin-bottom: 12px; }
-        .artist { font-size: 13pt; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
-        .collection-badge { font-size: 8.5pt; background: ${aColor}; color: #ffffff; padding: 3px 8px; border-radius: 3px; font-family: sans-serif; }
-        .image-container { width: 100%; height: 115mm; display: flex; align-items: center; justify-content: center; background: #fafafa; margin-bottom: 12px; border: 1px solid #eee; }
-        .artwork-img { max-width: 100%; max-height: 112mm; object-fit: contain; }
-        .no-img { color: #888; font-family: sans-serif; font-size: 9pt; }
-        .details { border-left: 2px solid ${aColor}; padding-left: 12px; }
-        .title { font-size: 15pt; margin: 0 0 6px 0; }
-        .meta-row { font-size: 9pt; margin-bottom: 3px; font-family: sans-serif; color: #444; }
-        .price { font-size: 12pt; font-weight: bold; color: ${aColor}; margin-top: 6px; font-family: sans-serif; }
-        .grid-container { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 70mm); gap: 5mm; }
-        .grid-card { border: 1px solid #e0e0e0; padding: 6px; box-sizing: border-box; display: flex; flex-direction: column; background: #ffffff; }
-        .img-box { width: 100%; height: 30mm; display: flex; align-items: center; justify-content: center; background: #ffffff; margin-bottom: 3px; }
-        .grid-img { max-width: 100%; max-height: 30mm; object-fit: contain; }
-        .card-title { font-size: 8.5pt; font-weight: bold; margin-bottom: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .card-artist { font-size: 7pt; color: #444; font-family: sans-serif; margin-bottom: 1px; }
-        .card-badge { font-size: 6pt; font-family: sans-serif; color: ${aColor}; font-weight: bold; text-transform: uppercase; }
-        .card-meta { font-size: 7pt; color: #555; font-family: sans-serif; }
-        .card-price { font-size: 8pt; font-weight: bold; color: ${aColor}; margin-top: auto; font-family: sans-serif; }
-        .footer { margin-top: auto; padding-top: 10px; border-top: 1px solid #eee; display: flex; justify-content: space-between; font-size: 8pt; color: #888; font-family: sans-serif; }
-      `;
-      container.prepend(styleTag);
-
-      await savePdfElement(container, {
-        margin: 0,
-        filename: `Artwork_Catalog_${Date.now()}.pdf`,
+      const pdfOptions = {
+        margin: [10, 15, 10, 15],
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        pagebreak: { mode: ['css', 'legacy'], avoid: ['.grid-card', '.image-container'] }
-      });
-      showToast("PDF catalog generated successfully!");
-    }
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
 
+      const host = document.createElement('div');
+      host.style.cssText = "position:fixed;left:0;top:0;width:180mm;background:#ffffff;opacity:0.01;pointer-events:none;z-index:9999;";
+      document.body.appendChild(host);
+
+      try {
+        if (document.fonts && document.fonts.ready) {
+          try { await document.fonts.ready; } catch (e) {}
+        }
+
+        if (type === 'catalog') {
+          let pdfDoc = null;
+
+          for (let index = 0; index < processedArtworks.length; index++) {
+            const art = processedArtworks[index];
+            const imgH = art.base64Img
+              ? `<img src="${art.base64Img}" style="max-width:100%;max-height:105mm;object-fit:contain;display:block;margin:0 auto;" />`
+              : '<div style="color:#888;font-family:sans-serif;font-size:9pt;">Image Not Available</div>';
+
+            const pageEl = document.createElement('div');
+            pageEl.innerHTML = `
+              <div style="width:180mm;background:#ffffff;color:#1a1a1a;font-family:'Georgia',serif;box-sizing:border-box;">
+                <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid ${aColor};padding-bottom:6px;margin-bottom:10px;">
+                  <div style="font-size:13pt;font-weight:bold;text-transform:uppercase;letter-spacing:1px;">${galleryName}</div>
+                  <div style="font-size:8.5pt;background:${aColor};color:#ffffff;padding:3px 8px;border-radius:3px;font-family:sans-serif;">${art.phase_collection || 'Collection'}</div>
+                </div>
+                <div style="width:100%;height:108mm;display:flex;align-items:center;justify-content:center;background:#fafafa;margin-bottom:12px;border:1px solid #eee;box-sizing:border-box;">
+                  ${imgH}
+                </div>
+                <div style="border-left:2px solid ${aColor};padding-left:12px;">
+                  <div style="font-size:15pt;font-weight:bold;margin:0 0 6px 0;">${art.title || 'Untitled'}</div>
+                  <div style="font-size:9pt;margin-bottom:3px;font-family:sans-serif;color:#444;"><strong>Artist:</strong> ${art.artistLabel}</div>
+                  <div style="font-size:9pt;margin-bottom:3px;font-family:sans-serif;color:#444;"><strong>Artwork ID:</strong> ${art.artwork_id}</div>
+                  <div style="font-size:9pt;margin-bottom:3px;font-family:sans-serif;color:#444;"><strong>Year:</strong> ${art.year || 'N/A'}</div>
+                  <div style="font-size:9pt;margin-bottom:3px;font-family:sans-serif;color:#444;"><strong>Medium:</strong> ${art.medium || 'N/A'}</div>
+                  <div style="font-size:9pt;margin-bottom:3px;font-family:sans-serif;color:#444;"><strong>Dimensions:</strong> ${art.dimsLabel}</div>
+                  <div style="font-size:9pt;margin-bottom:3px;font-family:sans-serif;color:#444;"><strong>Status:</strong> ${art.status}</div>
+                  ${!hidePrices && art.displayPrice ? `<div style="font-size:12pt;font-weight:bold;color:${aColor};margin-top:6px;font-family:sans-serif;">${art.displayPrice}</div>` : ''}
+                </div>
+                <div style="margin-top:12px;padding-top:8px;border-top:1px solid #eee;display:flex;justify-content:space-between;font-size:8pt;color:#888;font-family:sans-serif;">
+                  <span>Page ${index + 1} of ${processedArtworks.length}</span>
+                  <span>Contact: ${contactEmail} ${contactPhone}</span>
+                </div>
+              </div>
+            `;
+
+            host.innerHTML = '';
+            host.appendChild(pageEl);
+
+            const imgs = Array.from(pageEl.querySelectorAll('img'));
+            await Promise.all(imgs.map(img => {
+              if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+              return new Promise(resolve => { img.onload = resolve; img.onerror = resolve; });
+            }));
+
+            const worker = html2pdf().set(pdfOptions).from(pageEl);
+            if (!pdfDoc) {
+              pdfDoc = await worker.toPdf().get('pdf');
+            } else {
+              await worker.toContainer().toCanvas().then(async () => {
+                const canvas = await worker.get('canvas');
+                const imgData = canvas.toDataURL('image/jpeg', 0.98);
+                pdfDoc.addPage('a4', 'portrait');
+                const pdfWidth = pdfDoc.internal.pageSize.getWidth() - 30;
+                const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+                pdfDoc.addImage(imgData, 'JPEG', 15, 10, pdfWidth, pdfHeight);
+              });
+            }
+          }
+
+          if (pdfDoc) {
+            pdfDoc.save(`Artwork_Catalog_detailed_${Date.now()}.pdf`);
+          }
+        } else {
+          const chunkSize = 6;
+          const pageGroups = [];
+          for (let i = 0; i < processedArtworks.length; i += chunkSize) {
+            pageGroups.push(processedArtworks.slice(i, i + chunkSize));
+          }
+
+          const pagesHtmlArray = pageGroups.map((pageArtworks, pageIdx) => {
+            const gridCards = pageArtworks.map(art => {
+              const imgH = art.base64Img
+                ? `<img src="${art.base64Img}" style="max-width:100%;max-height:30mm;object-fit:contain;display:block;margin:0 auto;" />`
+                : '<div style="color:#888;font-family:sans-serif;font-size:8pt;">No Image</div>';
+              return `
+                <div style="border:1px solid #e0e0e0;padding:6px;box-sizing:border-box;display:flex;flex-direction:column;background:#ffffff;height:72mm;">
+                  <div style="width:100%;height:31mm;display:flex;align-items:center;justify-content:center;background:#ffffff;margin-bottom:3px;">${imgH}</div>
+                  <div style="font-size:8.5pt;font-weight:bold;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${art.title || 'Untitled'}</div>
+                  <div style="font-size:7pt;color:#444;font-family:sans-serif;margin-bottom:1px;">${art.artistLabel}</div>
+                  <div style="font-size:6pt;font-family:sans-serif;color:${aColor};font-weight:bold;text-transform:uppercase;">${art.phase_collection || 'Collection'}</div>
+                  <div style="font-size:7pt;color:#555;font-family:sans-serif;">${art.medium || 'N/A'}</div>
+                  <div style="font-size:7pt;color:#555;font-family:sans-serif;">${art.dimsLabel}</div>
+                  ${!hidePrices && art.displayPrice ? `<div style="font-size:8pt;font-weight:bold;color:${aColor};margin-top:auto;font-family:sans-serif;">${art.displayPrice}</div>` : ''}
+                </div>
+              `;
+            }).join('');
+
+            return `
+              <div style="width:180mm;padding:8mm 0;background:#ffffff;color:#1a1a1a;font-family:'Georgia',serif;box-sizing:border-box;">
+                <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid ${aColor};padding-bottom:6px;margin-bottom:10px;">
+                  <div style="font-size:13pt;font-weight:bold;text-transform:uppercase;letter-spacing:1px;">${galleryName} — Collection Overview</div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:5mm;">${gridCards}</div>
+                <div style="margin-top:12px;padding-top:8px;border-top:1px solid #eee;display:flex;justify-content:space-between;font-size:8pt;color:#888;font-family:sans-serif;">
+                  <span>Page ${pageIdx + 1} of ${pageGroups.length}</span>
+                  <span>Contact: ${contactEmail} ${contactPhone}</span>
+                </div>
+              </div>
+            `;
+          });
+
+          const wrapper = document.createElement('div');
+          wrapper.innerHTML = pagesHtmlArray.map((pageHtml, idx) => `
+            <div style="${idx < pagesHtmlArray.length - 1 ? 'page-break-after:always;break-after:page;' : ''}">
+              ${pageHtml}
+            </div>
+          `).join('');
+          host.appendChild(wrapper);
+
+          const imgs = Array.from(wrapper.querySelectorAll('img'));
+          await Promise.all(imgs.map(img => {
+            if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+            return new Promise(resolve => { img.onload = resolve; img.onerror = resolve; });
+          }));
+
+          await html2pdf().set({
+            ...pdfOptions,
+            filename: `Artwork_Catalog_grid_${Date.now()}.pdf`,
+            pagebreak: { mode: ['css', 'legacy'] }
+          }).from(wrapper).save();
+        }
+
+        showToast("PDF catalog generated successfully!");
+      } finally {
+        host.remove();
+      }
+    }
     function showToast(msg) {
       const toast = document.getElementById('toast');
       toast.innerText = msg;
@@ -973,6 +997,3 @@
   </script>
 </body>
 </html>
-```[cite: 1, 2]
-
-Save this over `public/admin.html`, then commit and push to GitHub so Cloudflare deploys the update[cite: 2].
