@@ -785,6 +785,7 @@
           if (aboutText) {
             document.getElementById('artist-bio').innerText = aboutText;
           }
+          config = normalizeBrandingObj(config);
           if (config.Contact_Email) {
             galleryContactEmail = config.Contact_Email;
             document.getElementById('contact-email').innerText = config.Contact_Email;
@@ -805,6 +806,7 @@
     async function fetchAllArtworks() {
       try {
         const { data, error } = await supabaseClient.from('artworks').select('*').order('artwork_id', { ascending: true });
+      const normalizedArtworks = (data || []).map(normalizeArtworkRow);
         if (error) { document.getElementById('artwork-count-badge').innerText = "Error loading records."; return; }
         allArtworksCache = data || [];
         initHeroSlideshow(allArtworksCache);
@@ -815,6 +817,7 @@
 
     /* ================= HERO SLIDESHOW LOGIC ================= */
     function initHeroSlideshow(artworks) {
+      artworks = normalizedArtworks;
       heroSlides = artworks.filter(art => art && art.image_url);
       if (heroSlides.length === 0) {
         document.getElementById('hero-slide-title').innerText = "Gallery Exhibition";

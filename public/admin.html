@@ -403,9 +403,39 @@
     }
 
     async function loadAdminInventory() {
+      function normalizeArtworkRow(row) {
+        if (!row) return row;
+        const code = row.artwork_id || row.artwork_id || row.id || '';
+        let imgUrl = row.image_url || row.image_path || '';
+        if (imgUrl && !/^https?:\/\//i.test(imgUrl) && !imgUrl.startsWith('data:')) {
+          const cleanPath = imgUrl.replace(/^\/+/, '').replace(/^artworks-bucket\//i, '');
+          imgUrl = "https://vuifcweuslilgxsggsei.supabase.co/storage/v1/object/public/artworks-bucket/" + cleanPath;
+        }
+        return {
+          ...row,
+          artwork_id: code,
+          artwork_id: code,
+          image_path: row.image_path || imgUrl,
+          image_url: imgUrl
+        };
+      }
+
+      function normalizeBrandingObj(cfg) {
+        if (!cfg) return {};
+        const base = Array.isArray(cfg) ? (cfg[0] || {}) : cfg;
+        return {
+          ...base,
+          Contact_Email: base.Contact_Email || base.contact_email || '',
+          Contact_Phone: base.Contact_Phone || base.contact_phone || '',
+          Accent_Color: base.Accent_Color || base.accent_color || '#c5a059',
+          Primary_Color: base.Primary_Color || base.primary_color || '#1a1a1a',
+          Artist_Name: base.Artist_Name || base.artist_name || ''
+        };
+      }
       const { data: artworks, error } = await supabaseClient.from('artworks').select('*').order('artwork_id', { ascending: true });
+      const cleanArtworks = (artworks || []).map(normalizeArtworkRow);
       if (error) { showToast("Error loading inventory"); return; }
-      allAdminArtworksCache = artworks || [];
+      allAdminArtworksCache = cleanArtworks;
       populateAdminFilters(allAdminArtworksCache);
       filterAdminInventory();
     }
@@ -830,11 +860,19 @@
       }
       showToast("Generating PDF catalog...");
 
-      const galleryName = getGalleryLabel();
+      const galleryName = (activeBrandingConfig.Gallery_Name || activeBrandingConfig.Gallery_Title || "NTr NFr Gallery").trim();
+      const logoUrl = "https://raw.githubusercontent.com/ramyrayanmes/artist-portfolio-system/refs/heads/main/public/NTr-NFr.png";
+      const logoBase64 = await getBase64FromImageUrl(logoUrl);
       const aColor = activeBrandingConfig.Accent_Color || "#c5a059";
-      const contactEmail = activeBrandingConfig.Contact_Email || "";
-      const contactPhone = activeBrandingConfig.Contact_Phone || "";
+      const contactEmail = (activeBrandingConfig.Contact_Email || "ReemShakweer@gmail.com").trim();
+      const contactPhone = (activeBrandingConfig.Contact_Phone || "").trim();
       const hidePrices = document.getElementById('hide-prices-chk')?.checked || false;
+
+      const logoHtml = logoBase64
+        ? `<img src="${logoBase64}" style="height:26px;width:auto;object-fit:contain;display:block;" />`
+        : `<img src="${logoUrl}" crossorigin="anonymous" style="height:26px;width:auto;object-fit:contain;display:block;" />`;
+
+      const contactLine = contactPhone ? `${contactEmail} | ${contactPhone}` : contactEmail;
 
       const processedArtworks = [];
       for (const art of targetArtworks) {
@@ -872,10 +910,13 @@
 
             const pageEl = document.createElement('div');
             pageEl.innerHTML = `
-              <div style="width:180mm;background:#ffffff;color:#1a1a1a;font-family:'Georgia',serif;box-sizing:border-box;">
-                <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid ${aColor};padding-bottom:6px;margin-bottom:10px;">
-                  <div style="font-size:13pt;font-weight:bold;text-transform:uppercase;letter-spacing:1px;">${galleryName}</div>
-                  <div style="font-size:8.5pt;background:${aColor};color:#ffffff;padding:3px 8px;border-radius:3px;font-family:sans-serif;">${art.phase_collection || 'Collection'}</div>
+              <div style="width:180mm;min-height:270mm;display:flex;flex-direction:column;background:#ffffff;color:#1a1a1a;font-family:'Georgia',serif;box-sizing:border-box;">
+                <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid ${aColor};padding-bottom:6px;margin-bottom:10px;gap:8px;">
+                  <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                    ${logoHtml}
+                    <span style="font-size:12pt;font-weight:bold;text-transform:uppercase;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${galleryName}</span>
+                  </div>
+                  <div style="font-size:8pt;background:${aColor};color:#ffffff;padding:3px 8px;border-radius:3px;font-family:sans-serif;white-space:nowrap;">${art.phase_collection || 'Collection'}</div>
                 </div>
                 <div style="width:100%;height:108mm;display:flex;align-items:center;justify-content:center;background:#fafafa;margin-bottom:12px;border:1px solid #eee;box-sizing:border-box;">
                   ${imgH}
@@ -890,9 +931,9 @@
                   <div style="font-size:9pt;margin-bottom:3px;font-family:sans-serif;color:#444;"><strong>Status:</strong> ${art.status}</div>
                   ${!hidePrices && art.displayPrice ? `<div style="font-size:12pt;font-weight:bold;color:${aColor};margin-top:6px;font-family:sans-serif;">${art.displayPrice}</div>` : ''}
                 </div>
-                <div style="margin-top:12px;padding-top:8px;border-top:1px solid #eee;display:flex;justify-content:space-between;font-size:8pt;color:#888;font-family:sans-serif;">
+                <div style="margin-top:auto;padding-top:8px;border-top:1px solid #eee;display:flex;justify-content:space-between;font-size:8pt;color:#888;font-family:sans-serif;">
                   <span>Page ${index + 1} of ${processedArtworks.length}</span>
-                  <span>Contact: ${contactEmail} ${contactPhone}</span>
+                  <span>Contact: ${contactLine}</span>
                 </div>
               </div>
             `;
@@ -950,14 +991,17 @@
             }).join('');
 
             return `
-              <div style="width:180mm;padding:8mm 0;background:#ffffff;color:#1a1a1a;font-family:'Georgia',serif;box-sizing:border-box;">
-                <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid ${aColor};padding-bottom:6px;margin-bottom:10px;">
-                  <div style="font-size:13pt;font-weight:bold;text-transform:uppercase;letter-spacing:1px;">${galleryName} — Collection Overview</div>
+              <div style="width:180mm;min-height:270mm;display:flex;flex-direction:column;background:#ffffff;color:#1a1a1a;font-family:'Georgia',serif;box-sizing:border-box;">
+                <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid ${aColor};padding-bottom:6px;margin-bottom:10px;gap:8px;">
+                  <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                    ${logoHtml}
+                    <span style="font-size:12pt;font-weight:bold;text-transform:uppercase;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${galleryName} — Collection Overview</span>
+                  </div>
                 </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:5mm;">${gridCards}</div>
-                <div style="margin-top:12px;padding-top:8px;border-top:1px solid #eee;display:flex;justify-content:space-between;font-size:8pt;color:#888;font-family:sans-serif;">
+                <div style="margin-top:auto;padding-top:8px;border-top:1px solid #eee;display:flex;justify-content:space-between;font-size:8pt;color:#888;font-family:sans-serif;">
                   <span>Page ${pageIdx + 1} of ${pageGroups.length}</span>
-                  <span>Contact: ${contactEmail} ${contactPhone}</span>
+                  <span>Contact: ${contactLine}</span>
                 </div>
               </div>
             `;
