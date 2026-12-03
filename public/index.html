@@ -760,11 +760,24 @@
       return `${hCm} × ${wCm} cm (${hIn} × ${wIn} in)`;
     }
 
-    async function fetchBranding() {
+    function normalizeBrandingObj(cfg) {
+        if (!cfg) return {};
+        const base = Array.isArray(cfg) ? (cfg[0] || {}) : cfg;
+        return {
+          ...base,
+          Contact_Email: base.Contact_Email || base.contact_email || '',
+          Contact_Phone: base.Contact_Phone || base.contact_phone || '',
+          Accent_Color: base.Accent_Color || base.accent_color || '#c5a059',
+          Primary_Color: base.Primary_Color || base.primary_color || '#1a1a1a',
+          Artist_Name: base.Artist_Name || base.artist_name || ''
+        };
+      }
+
+        async function fetchBranding() {
       try {
         const { data } = await supabaseClient.from('branding_config').select('*');
         if (data && data.length > 0) {
-          const config = {};
+          let config = {};
           data.forEach(item => { config[item.key] = item.value; });
           brandingConfigCache = config;
 
@@ -803,6 +816,23 @@
       } catch (err) { console.error(err); }
     }
 
+    function normalizeArtworkRow(row) {
+        if (!row) return row;
+        const code = row.artwork_id || row.artwork_id || row.id || '';
+        let imgUrl = row.image_url || row.image_path || '';
+        if (imgUrl && !/^https?:\/\//i.test(imgUrl) && !imgUrl.startsWith('data:')) {
+          const cleanPath = imgUrl.replace(/^\/+/, '').replace(/^artworks-bucket\//i, '');
+          imgUrl = "https://vuifcweuslilgxsggsei.supabase.co/storage/v1/object/public/artworks-bucket/" + cleanPath;
+        }
+        return {
+          ...row,
+          artwork_id: code,
+          artwork_id: code,
+          image_path: row.image_path || imgUrl,
+          image_url: imgUrl
+        };
+      }
+
     async function fetchAllArtworks() {
       try {
         const { data, error } = await supabaseClient.from('artworks').select('*').order('artwork_id', { ascending: true });
@@ -812,12 +842,12 @@
         initHeroSlideshow(allArtworksCache);
         populateDropdowns(allArtworksCache);
         loadArtworks();
-      } catch (err) { document.getElementById('artwork-count-badge').innerText = "Failed to connect."; }
+      } catch (err) { console.error('fetchAllArtworks error:', err); document.getElementById('artwork-count-badge').innerText = "Failed to connect."; }
     }
 
     /* ================= HERO SLIDESHOW LOGIC ================= */
     function initHeroSlideshow(artworks) {
-      artworks = normalizedArtworks;
+      // use passed artworks parameter
       heroSlides = artworks.filter(art => art && art.image_url);
       if (heroSlides.length === 0) {
         document.getElementById('hero-slide-title').innerText = "Gallery Exhibition";
